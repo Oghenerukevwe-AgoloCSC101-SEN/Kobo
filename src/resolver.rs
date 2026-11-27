@@ -8,12 +8,28 @@ use crate::ast::{Expr, Function, Program, Resolved, Stmt};
 /// which is what makes mutual recursion legal, so a name that matches no local is a
 /// global by construction. Spec section 7.
 pub fn resolve(program: &mut Program) {
-    // TODO(you): spec 7, 'The resolver': walk every function body in its own frame (4.3), then
-    //            the script. A function's body sees its own scopes and the globals and nothing
-    //            between.
-    todo!("resolve")
-}
+    // Resolve each function in its own frame.
+    for function in &mut program.functions {
+        let mut resolver = Resolver {
+            depth: 1,
+            ..Resolver::default()
+        };
 
+        // Parameters are the first local variables in a function.
+        for parameter in &function.params {
+            resolver.declare(parameter);
+            resolver.define(parameter);
+        }
+
+        // Resolve the function body.
+        resolver.statements(&mut function.body);
+    }
+
+    // Resolve the top-level script separately.
+    // Its declarations are globals.
+    let mut resolver = Resolver::default();
+    resolver.statements(&mut program.stmts);
+}
 struct Local {
     name: String,
     scope: usize,
@@ -36,28 +52,64 @@ impl Resolver {
     /// Returns how many locals the scope held: the number of `Pop`s the bytecode
     /// compiler owes for leaving it.
     fn end_scope(&mut self) -> usize {
-        // TODO(you): close a scope and report how many locals died in it, which is how many
-        //            Pops the bytecode compiler owes.
-        todo!("end_scope")
+        let scope = self.depth;
+        let mut count = 0;
+
+        while self.locals.last().map_or(false, |local| local.scope == scope) {
+            self.locals.pop();
+            count += 1;
+        }
+
+        self.depth -= 1;
+        count
     }
 
+    /// Introduce a new local binding.
     fn declare(&mut self, name: &str) {
-        // TODO(you): introduce a binding that is not usable yet; its own initialiser must not
-        //            see it (4.2).
-        todo!("declare")
+        if self.depth == 0 {
+            return;
+        }
+
+        self.locals.push(Local {
+            name: name.to_string(),
+            scope: self.depth,
+            initialised: false,
+        });
     }
 
-    /// `None` at the top level of the script, where a declaration is a global.
+
+       
+
+  /// Mark a declaration as initialised and return its slot.
     fn define(&mut self, name: &str) -> Option<usize> {
-        // TODO(you): make it usable, and hand back its stack slot.
-        todo!("define")
+        if self.depth == 0 {
+            return None;
+        }
+
+        let slot = self.locals.iter().rposition(|local| {
+            local.scope == self.depth
+                && local.name == name
+                && !local.initialised
+        })?;
+
+        self.locals[slot].initialised = true;
+
+        Some(slot)
     }
 
-    /// Innermost first, so the nearest declaration wins and an outer one stays shadowed.
+
+      /// Find the nearest initialised local, or treat the name as global.
     fn lookup(&self, name: &str) -> Resolved {
-        // TODO(you): innermost binding first, skipping any still initialising. A name that
-        //            matches no local is a global (spec 7).
-        todo!("lookup")
+        for (slot, local) in self.locals.iter().enumerate().rev() {
+            if local.name == name && local.initialised {
+                return Resolved::Local {
+                    depth: self.depth - local.scope,
+                    slot,
+                };
+            }
+        }
+
+        Resolved::Global
     }
 
     fn statements(&mut self, stmts: &mut [Stmt]) {
