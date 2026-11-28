@@ -1,0 +1,26 @@
+var a = 1;
+{
+  var a = a + 1;
+  print a;
+  var a = a + 1;
+  print a;
+}
+print a;
+
+{
+  var x = "first";
+  var x = "second";
+  print x;
+}
+
+fun duplicate(a, a) {
+  return a;
+}
+print duplicate(1, 2);
+
+print nil or "fallback";
+print 0 and 1;
+print false or true;
+
+print -0;
+print 0.1 + 0.2;
