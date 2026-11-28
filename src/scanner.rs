@@ -25,14 +25,12 @@ struct Scanner {
 }
 
 impl Scanner {
-
-        fn run(&mut self) {
+    fn run(&mut self) {
         while !self.at_end() {
             self.start = self.current;
             self.scan_token();
         }
 
-        
         let eof_line = self.tokens.last().map(|t| t.line).unwrap_or(1);
 
         self.tokens.push(Token {
@@ -41,8 +39,6 @@ impl Scanner {
             line: eof_line,
         });
     }
-        
-    
 
     fn scan_token(&mut self) {
         let c = self.advance();
@@ -73,22 +69,39 @@ impl Scanner {
             '+' => self.add(TokenType::Plus),
             '-' => self.add(TokenType::Minus),
             '*' => self.add(TokenType::Star),
+            '^' => self.add(TokenType::Caret),
 
             // 1 or 2 character comparison operators
             '!' => {
-                let tok = if self.matches('=') { TokenType::BangEqual } else { TokenType::Bang };
+                let tok = if self.matches('=') {
+                    TokenType::BangEqual
+                } else {
+                    TokenType::Bang
+                };
                 self.add(tok);
             }
             '=' => {
-                let tok = if self.matches('=') { TokenType::EqualEqual } else { TokenType::Equal };
+                let tok = if self.matches('=') {
+                    TokenType::EqualEqual
+                } else {
+                    TokenType::Equal
+                };
                 self.add(tok);
             }
             '<' => {
-                let tok = if self.matches('=') { TokenType::LessEqual } else { TokenType::Less };
+                let tok = if self.matches('=') {
+                    TokenType::LessEqual
+                } else {
+                    TokenType::Less
+                };
                 self.add(tok);
             }
             '>' => {
-                let tok = if self.matches('=') { TokenType::GreaterEqual } else { TokenType::Greater };
+                let tok = if self.matches('=') {
+                    TokenType::GreaterEqual
+                } else {
+                    TokenType::Greater
+                };
                 self.add(tok);
             }
 
@@ -101,8 +114,6 @@ impl Scanner {
             _ => self.error(self.line, "Character is not part of any token."),
         }
     }
-        
-    
 
     fn string(&mut self) {
         let start_line = self.line;
@@ -115,25 +126,19 @@ impl Scanner {
         }
 
         if self.at_end() {
-            
             self.error(start_line, "String is never closed.");
             return;
         }
 
-        
         self.advance();
-        self.add(TokenType::Str); 
+        self.add(TokenType::Str);
     }
-        
-        
-    
 
     fn number(&mut self) {
         while self.peek().is_ascii_digit() {
             self.advance();
         }
 
-        
         if self.peek() == '.' && self.peek_next().is_ascii_digit() {
             self.advance(); // consume '.'
 
@@ -144,8 +149,6 @@ impl Scanner {
 
         self.add(TokenType::Number);
     }
-        
-    
 
     fn identifier(&mut self) {
         while self.peek().is_alphanumeric() || self.peek() == '_' {
@@ -161,7 +164,6 @@ impl Scanner {
 
         self.add(kind);
     }
-        
 
     // --- primitives ---------------------------------------------------------------
 
@@ -208,6 +210,7 @@ impl Scanner {
     }
 
     fn error(&mut self, line: usize, message: &str) {
-        self.errors.push(format!("[line {}] Error: {}", line, message));
+        self.errors
+            .push(format!("[line {}] Error: {}", line, message));
     }
 }

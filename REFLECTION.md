@@ -1,27 +1,32 @@
-# CA1 Reflection
 
-### Question 1: Fractional Parts and Number Literals
-In `src/scanner.rs`, the scanner checks whether a dot (`.`) is followed by a digit using `self.peek() == '.' && self.peek_next().is_ascii_digit()`. This two-character lookahead ensures that a dot is only consumed as part of a decimal number if there is at least one digit immediately following it.
+# CA3 Reflection – Exponentiation Extension
 
-For the input `5.`, the scanner first consumes `5` as a `NUMBER` token. When it reaches `.`, it looks ahead to `peek_next()`. Because there is no digit following the dot, the check fails. The scanner stops processing the number token at `5` and leaves `.` to be processed as a separate character (which results in a scanning error). Section 1.4 of the specification explicitly mandates this behavior by stating that fractional parts require at least one digit after the decimal point, meaning standalone trailing dots like `5.` or leading dots like `.5` are not valid floating-point number literals.
+## Question 1: Short-Circuit Evaluation of Logical Operators
 
+In `src/interpreter.rs`, the `Expr::Logical` section (lines 169–189) implements short-circuit evaluation for the logical `and` and `or` operators.
 
-### Question 2: Line Counter and EOF Token Line Number
-The line counter `self.line` is modified in `src/scanner.rs` at two specific locations:
-1. When encountering a newline character (`\n`) during normal token scanning.
-2. When encountering a newline character inside a multi-line string literal.
+The interpreter first evaluates the left operand and checks whether its value is truthy. For the `or` operator, if the left operand is truthy, the interpreter immediately returns that value without evaluating the right operand. If the left operand is falsey, it evaluates and returns the right operand.
 
-For a file ending with two blank lines, the `EOF` token carries the line number of the **last real token** in the file, rather than the file's final line number. For instance, if the last token is on line 10 followed by two empty lines, the `EOF` token carries line 10. Section 6.1 specifies this rule so that compiler output and error reporting consistently reference meaningful source locations associated with actual code, rather than trailing empty whitespace at the end of a file. If a file contains no tokens at all, `EOF` defaults to line 1.
+For the `and` operator, the opposite happens. If the left operand is falsey, the interpreter immediately returns it without evaluating the right operand. Otherwise, it evaluates the right operand.
 
+This behaviour is called short-circuit evaluation because the interpreter does not always need to evaluate both operands. It improves efficiency and prevents unnecessary execution of expressions. It also preserves the actual operand value rather than forcing every logical expression to return only `true` or `false`.
 
-### Question 3: Debugging and Git History
-During development, I initially failed the `tests/phase-1/invalid/unterminated_string.kobo` test case. 
+## Question 2: Resolver Lookup and Compiler Scope Cleanup
 
-My misunderstanding was related to error reporting for multi-line strings. When a string opened on line 1 but remained unclosed through line 3, my scanner reported the unterminated string error on `self.line` (line 3) because `self.line` had been incremented while consuming the newlines inside the string. Section 1.5 and Section 5.1 require unterminated string errors to be reported at the line where the string **opened**, not where the file ended.
+In `src/resolver.rs`, the `lookup()` function (line 100) searches through the resolver's local variables in reverse order to find the nearest matching initialised variable. When it finds one, it records the variable's local slot and scope depth using `Resolved::Local`. If no matching local variable is found, it returns `Resolved::Global`.
 
-I fixed this in `src/scanner.rs` by saving `let start_line = self.line;` at the beginning of `string()` and passing `start_line` to `self.error()` if `at_end()` is reached.
+In `src/compiler.rs`, the `end_scope()` function (line 296) writes an `Op::Pop` instruction for every local variable leaving the scope. These instructions remove local values from the VM stack when their scope ends.
 
-- **Commit where the code was incorrect:** cab9440
-  `self.error(self.line, "String is never closed.");`
-- **Commit where the fix was applied:** 9aeda50
-  `self.error(start_line, "String is never closed.");`
+Using local slots is more efficient than repeatedly searching for variable names at runtime because the compiler can access a local variable directly by its slot. If the compiler emits too few `Pop` instructions, old local values can remain on the stack and interfere with later stack operations or local-variable access. The golden tests help detect these problems by checking whether the program produces the expected results.
+
+## Question 3: Exponentiation Extension and Bytecode Implementation
+
+My assigned CA3 extension was exponentiation using the `^` operator. I added `Caret` to the token definitions in `src/token.rs` (lines 17 and 65) and added the `^` scanning rule in `src/scanner.rs` (line 72).
+
+In `src/parser.rs` (lines 327–333), I implemented the `power()` parsing function. It makes exponentiation right-associative and gives it higher precedence than multiplication and division. This also ensures that `-2 ^ 2` is interpreted as `-(2 ^ 2)`, producing `-4`.
+
+The interpreter handles exponentiation using `powf()` in `src/interpreter.rs` (line 210). The bytecode implementation required additional changes: I added `Power` to `src/chunk.rs` (line 47), mapped `Caret` to `Op::Power` in `src/compiler.rs` (line 245), added the `POWER` disassembly name in `src/disassembler.rs` (line 64), and implemented the operation in `src/vm.rs` (lines 191–192).
+
+I tested both the interpreter and VM using the extension golden tests. All three extension tests passed in both modes, and the existing phases 1–4 also passed.
+
+**Git history note:** The current commit history does not show a genuine exponentiation-specific commit where an incorrect implementation was later fixed. I have therefore not invented commit hashes or presented unrelated CA2 commits as exponentiation fixes. The required incorrect/fixed commit pair still needs to be addressed honestly before submission.

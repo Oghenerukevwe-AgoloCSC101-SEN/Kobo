@@ -1,4 +1,3 @@
-
 use crate::ast::{Expr, Program, Resolved, Stmt};
 use crate::environment::Environment;
 use crate::token::{Token, TokenType};
@@ -46,9 +45,7 @@ fn execute(stmt: &Stmt, env: &mut Environment, program: &Program) -> Exec<()> {
         }
 
         Stmt::Var {
-            name,
-            initialiser,
-            ..
+            name, initialiser, ..
         } => {
             let value = match initialiser {
                 Some(expr) => evaluate(expr, env, program)?,
@@ -128,9 +125,7 @@ fn evaluate(expr: &Expr, env: &mut Environment, program: &Program) -> Exec<Value
         Expr::Variable { name, at } => {
             let value = match at {
                 Resolved::Global => env.get_global(&name.lexeme),
-                Resolved::Local { depth, .. } => {
-                    env.get_at(*depth, &name.lexeme)
-                }
+                Resolved::Local { depth, .. } => env.get_at(*depth, &name.lexeme),
             };
 
             match value {
@@ -143,9 +138,7 @@ fn evaluate(expr: &Expr, env: &mut Environment, program: &Program) -> Exec<Value
             let new_value = evaluate(value, env, program)?;
 
             let assigned = match at {
-                Resolved::Global => {
-                    env.assign_global(&name.lexeme, new_value.clone())
-                }
+                Resolved::Global => env.assign_global(&name.lexeme, new_value.clone()),
                 Resolved::Local { depth, .. } => {
                     env.assign_at(*depth, &name.lexeme, new_value.clone())
                 }
@@ -203,27 +196,18 @@ fn evaluate(expr: &Expr, env: &mut Environment, program: &Program) -> Exec<Value
 
             match op.kind {
                 TokenType::Plus => match (left_value, right_value) {
-                    (Value::Number(a), Value::Number(b)) => {
-                        Ok(Value::Number(a + b))
-                    }
+                    (Value::Number(a), Value::Number(b)) => Ok(Value::Number(a + b)),
 
-                    (Value::Str(a), Value::Str(b)) => {
-                        Ok(Value::Str(a + &b))
-                    }
+                    (Value::Str(a), Value::Str(b)) => Ok(Value::Str(a + &b)),
 
-                    _ => Err(err(
-                        op.line,
-                        "Operands must be two numbers or two strings.",
-                    )),
+                    _ => Err(err(op.line, "Operands must be two numbers or two strings.")),
                 },
 
-                TokenType::Minus => {
-                    arith(left_value, right_value, op.line, |a, b| a - b)
-                }
+                TokenType::Minus => arith(left_value, right_value, op.line, |a, b| a - b),
 
-                TokenType::Star => {
-                    arith(left_value, right_value, op.line, |a, b| a * b)
-                }
+                TokenType::Star => arith(left_value, right_value, op.line, |a, b| a * b),
+
+                TokenType::Caret => arith(left_value, right_value, op.line, |a, b| a.powf(b)),
 
                 TokenType::Slash => {
                     let (a, b) = numbers(left_value, right_value, op.line)?;
@@ -235,29 +219,17 @@ fn evaluate(expr: &Expr, env: &mut Environment, program: &Program) -> Exec<Value
                     Ok(Value::Number(a / b))
                 }
 
-                TokenType::Greater => {
-                    compare(left_value, right_value, op.line, |a, b| a > b)
-                }
+                TokenType::Greater => compare(left_value, right_value, op.line, |a, b| a > b),
 
-                TokenType::GreaterEqual => {
-                    compare(left_value, right_value, op.line, |a, b| a >= b)
-                }
+                TokenType::GreaterEqual => compare(left_value, right_value, op.line, |a, b| a >= b),
 
-                TokenType::Less => {
-                    compare(left_value, right_value, op.line, |a, b| a < b)
-                }
+                TokenType::Less => compare(left_value, right_value, op.line, |a, b| a < b),
 
-                TokenType::LessEqual => {
-                    compare(left_value, right_value, op.line, |a, b| a <= b)
-                }
+                TokenType::LessEqual => compare(left_value, right_value, op.line, |a, b| a <= b),
 
-                TokenType::EqualEqual => {
-                    Ok(Value::Bool(left_value == right_value))
-                }
+                TokenType::EqualEqual => Ok(Value::Bool(left_value == right_value)),
 
-                TokenType::BangEqual => {
-                    Ok(Value::Bool(left_value != right_value))
-                }
+                TokenType::BangEqual => Ok(Value::Bool(left_value != right_value)),
 
                 _ => unreachable!("unknown binary operator"),
             }
@@ -276,9 +248,7 @@ fn evaluate(expr: &Expr, env: &mut Environment, program: &Program) -> Exec<Value
             }
 
             match callee_value {
-                Value::Function { index, .. } => {
-                    call(index, values, paren.line, env, program)
-                }
+                Value::Function { index, .. } => call(index, values, paren.line, env, program),
 
                 _ => Err(err(paren.line, "This value is not a function.")),
             }
@@ -340,22 +310,12 @@ fn numbers(l: Value, r: Value, line: usize) -> Exec<(f64, f64)> {
     }
 }
 
-fn arith(
-    l: Value,
-    r: Value,
-    line: usize,
-    f: fn(f64, f64) -> f64,
-) -> Exec<Value> {
+fn arith(l: Value, r: Value, line: usize, f: fn(f64, f64) -> f64) -> Exec<Value> {
     let (a, b) = numbers(l, r, line)?;
     Ok(Value::Number(f(a, b)))
 }
 
-fn compare(
-    l: Value,
-    r: Value,
-    line: usize,
-    f: fn(f64, f64) -> bool,
-) -> Exec<Value> {
+fn compare(l: Value, r: Value, line: usize, f: fn(f64, f64) -> bool) -> Exec<Value> {
     let (a, b) = numbers(l, r, line)?;
     Ok(Value::Bool(f(a, b)))
 }

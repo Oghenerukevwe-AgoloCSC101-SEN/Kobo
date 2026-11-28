@@ -115,7 +115,6 @@ impl Parser {
         })
     }
 
-
     fn statement(&mut self) -> Parsed<Stmt> {
         self.depth += 1;
         let result = self.statement_inner();
@@ -125,39 +124,33 @@ impl Parser {
 
     fn statement_inner(&mut self) -> Parsed<Stmt> {
         if self.matches(&[TokenType::Print]) {
-        let value = self.expression()?;
-        self.consume(TokenType::Semicolon, "Expect ';' after value.")?;
-        return Ok(Stmt::Print(value));
+            let value = self.expression()?;
+            self.consume(TokenType::Semicolon, "Expect ';' after value.")?;
+            return Ok(Stmt::Print(value));
+        }
+
+        if self.matches(&[TokenType::LBrace]) {
+            let body = self.block()?;
+            return Ok(Stmt::Block { body, locals: 0 });
+        }
+
+        if self.matches(&[TokenType::If]) {
+            return self.if_statement();
+        }
+
+        if self.matches(&[TokenType::While]) {
+            return self.while_statement();
+        }
+
+        if self.matches(&[TokenType::Return]) {
+            return self.return_statement();
+        }
+
+        let expr = self.expression()?;
+        self.consume(TokenType::Semicolon, "Expect ';' after expression.")?;
+
+        Ok(Stmt::Expression(expr))
     }
-
-    if self.matches(&[TokenType::LBrace]) {
-        let body = self.block()?;
-        return Ok(Stmt::Block {
-            body,
-            locals: 0,
-        });
-    }
-
-    if self.matches(&[TokenType::If]) {
-        return self.if_statement();
-    }
-
-    if self.matches(&[TokenType::While]) {
-        return self.while_statement();
-    }
-
-    if self.matches(&[TokenType::Return]) {
-        return self.return_statement();
-    }
-
-    let expr = self.expression()?;
-    self.consume(
-        TokenType::Semicolon,
-        "Expect ';' after expression.",
-    )?;
-
-    Ok(Stmt::Expression(expr))
-}
     fn return_statement(&mut self) -> Parsed<Stmt> {
         let value = if self.check(TokenType::Semicolon) {
             None
@@ -223,7 +216,7 @@ impl Parser {
     /// way. So the left side is parsed as an ordinary expression and *then* checked, which
     /// is the standard answer to a rule that is not LL(1).
     fn assignment(&mut self) -> Parsed<Expr> {
-       let expr = self.or()?;
+        let expr = self.or()?;
         if self.matches(&[TokenType::Equal]) {
             let equals = self.previous();
             let value = Box::new(self.assignment()?);
@@ -251,7 +244,7 @@ impl Parser {
     }
 
     fn and(&mut self) -> Parsed<Expr> {
-       let mut expr = self.equality()?;
+        let mut expr = self.equality()?;
         while self.matches(&[TokenType::And]) {
             let op = self.previous();
             let right = self.equality()?;
@@ -312,7 +305,7 @@ impl Parser {
     }
 
     fn factor(&mut self) -> Parsed<Expr> {
-       let mut expr = self.unary()?;
+        let mut expr = self.unary()?;
         while self.matches(&[TokenType::Slash, TokenType::Star]) {
             let op = self.previous();
             let right = self.unary()?;
@@ -331,7 +324,23 @@ impl Parser {
             let right = Box::new(self.unary()?);
             Ok(Expr::Unary { op, right })
         } else {
-            self.call()
+            self.power()
+        }
+    }
+    fn power(&mut self) -> Parsed<Expr> {
+        let expr = self.call()?;
+
+        if self.matches(&[TokenType::Caret]) {
+            let op = self.previous();
+            let right = Box::new(self.unary()?);
+
+            Ok(Expr::Binary {
+                left: Box::new(expr),
+                op,
+                right,
+            })
+        } else {
+            Ok(expr)
         }
     }
 

@@ -242,6 +242,7 @@ impl<'a> Compiler<'a> {
                     TokenType::Minus => Op::Subtract,
                     TokenType::Star => Op::Multiply,
                     TokenType::Slash => Op::Divide,
+                    TokenType::Caret => Op::Power,
                     _ => unreachable!(),
                 };
 

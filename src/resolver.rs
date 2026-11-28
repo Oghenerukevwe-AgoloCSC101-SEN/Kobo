@@ -55,7 +55,11 @@ impl Resolver {
         let scope = self.depth;
         let mut count = 0;
 
-        while self.locals.last().map_or(false, |local| local.scope == scope) {
+        while self
+            .locals
+            .last()
+            .map_or(false, |local| local.scope == scope)
+        {
             self.locals.pop();
             count += 1;
         }
@@ -77,19 +81,14 @@ impl Resolver {
         });
     }
 
-
-       
-
-  /// Mark a declaration as initialised and return its slot.
+    /// Mark a declaration as initialised and return its slot.
     fn define(&mut self, name: &str) -> Option<usize> {
         if self.depth == 0 {
             return None;
         }
 
         let slot = self.locals.iter().rposition(|local| {
-            local.scope == self.depth
-                && local.name == name
-                && !local.initialised
+            local.scope == self.depth && local.name == name && !local.initialised
         })?;
 
         self.locals[slot].initialised = true;
@@ -97,8 +96,7 @@ impl Resolver {
         Some(slot)
     }
 
-
-      /// Find the nearest initialised local, or treat the name as global.
+    /// Find the nearest initialised local, or treat the name as global.
     fn lookup(&self, name: &str) -> Resolved {
         for (slot, local) in self.locals.iter().enumerate().rev() {
             if local.name == name && local.initialised {

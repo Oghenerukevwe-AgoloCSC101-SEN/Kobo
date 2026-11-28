@@ -109,7 +109,10 @@ fn run(source: &str, mode: Mode) -> i32 {
     resolver::resolve(&mut program);
 
     if let Mode::Disasm = mode {
-        print!("{}", disassembler::disassemble(&compiler::compile(&program)));
+        print!(
+            "{}",
+            disassembler::disassemble(&compiler::compile(&program))
+        );
         return 0;
     }
 

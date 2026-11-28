@@ -14,6 +14,7 @@ pub enum TokenType {
     Minus,
     Star,
     Slash,
+    Caret,
 
     Bang,
     BangEqual,
@@ -61,6 +62,7 @@ impl TokenType {
             TokenType::Minus => "MINUS",
             TokenType::Star => "STAR",
             TokenType::Slash => "SLASH",
+            TokenType::Caret => "CARET",
 
             TokenType::Bang => "BANG",
             TokenType::BangEqual => "BANG_EQUAL",

@@ -188,6 +188,10 @@ impl Vm {
                     self.arith(line, |a, b| a * b)?;
                 }
 
+                Op::Power => {
+                    self.arith(line, |a, b| a.powf(b))?;
+                }
+
                 Op::Divide => {
                     let (a, b) = self.numbers(line)?;
 

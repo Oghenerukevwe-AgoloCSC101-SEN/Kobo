@@ -1,0 +1,2 @@
+print 2 ^ 3 ^ 2;       // expect: 512
+print 3 ^ 2 ^ 2;       // expect: 81
